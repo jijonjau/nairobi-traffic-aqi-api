@@ -1,17 +1,8 @@
 #include "core/DataCollector.h"
+#include "utils/Env.h"
 #include <curl/curl.h>
 #include <fstream>
 #include <iostream>
-
-std::string getEnv(const std::string &key) {
-  std::ifstream f(".env");
-  std::string line;
-  while (std::getline(f, line)) {
-    if (line.rfind(key + "=", 0) == 0)
-      return line.substr(key.size() + 1);
-  }
-  return "";
-}
 
 static size_t WriteCb(void *c, size_t s, size_t n, void *u) {
   ((std::string *)u)->append((char *)c, s * n);
