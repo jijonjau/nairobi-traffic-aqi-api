@@ -1,6 +1,17 @@
 #include "core/DataCollector.h"
 #include <curl/curl.h>
+#include <fstream>
 #include <iostream>
+
+std::string getEnv(const std::string &key) {
+  std::ifstream f(".env");
+  std::string line;
+  while (std::getline(f, line)) {
+    if (line.rfind(key + "=", 0) == 0)
+      return line.substr(key.size() + 1);
+  }
+  return "";
+}
 
 static size_t WriteCb(void *c, size_t s, size_t n, void *u) {
   ((std::string *)u)->append((char *)c, s * n);
@@ -10,15 +21,12 @@ static size_t WriteCb(void *c, size_t s, size_t n, void *u) {
 AqiReading DataCollector::fetchNairobiAqi() {
   CURL *curl = curl_easy_init();
   std::string res;
-  curl_easy_setopt(
-      curl, CURLOPT_URL,
-      // "https://api.openaq.org/v3/locations?coordinates=-1.2921,36.8219&radius=10000"
-      "https://air-quality-api.open-meteo.com/v1/"
-      "air-quality?latitude=-1.2921&longitude=36.8219&hourly=pm2_5");
+  std::string url = getEnv("AQI_API_URL") +
+                    "?latitude=-1.2921&longitude=36.8219&hourly=pm2_5";
+  curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
   curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteCb);
   curl_easy_setopt(curl, CURLOPT_WRITEDATA, &res);
   curl_easy_perform(curl);
-  // std::cout << res.substr(0, 500) << std::endl; // first 500 chars
   curl_easy_cleanup(curl);
 
   // Find pm2_5 array

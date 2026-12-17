@@ -7,6 +7,7 @@ add_executable(api
   src/main.cpp
   src/core/DataCollector.cpp
   src/db/Database.cpp
+  src/core/CongestionCalculator.cpp
 )
 
 target_include_directories(api PRIVATE include)
