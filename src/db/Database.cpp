@@ -39,20 +39,35 @@ void Database::saveCongestion(int score, const std::string &level) {
   sqlite3_close(db);
 }
 
-std::vector<double> Database::getLastAqi(int n) {
+std::string Database::getLatestAqiJson() {
   sqlite3 *db;
   sqlite3_open(dbPath.c_str(), &db);
-  std::vector<double> values;
-  std::string sql = "SELECT pm25 FROM aqi ORDER BY rowid DESC LIMIT " +
-                    std::to_string(n) + ";";
+  std::string json = "{}";
   sqlite3_exec(
-      db, sql.c_str(),
-      [](void *data, int cols, char **vals, char **) {
-        auto *v = (std::vector<double> *)data;
-        v->push_back(std::stod(vals[0]));
+      db, "SELECT pm25, created_at FROM aqi ORDER BY rowid DESC LIMIT 1;",
+      [](void *d, int, char **v, char **) {
+        std::string *j = (std::string *)d;
+        *j = "{\"pm25\":" + std::string(v[0]) + ",\"created_at\":\"" + v[1] +
+             "\"}";
         return 0;
       },
-      &values, nullptr);
+      &json, nullptr);
   sqlite3_close(db);
-  return values;
+  return json;
+}
+
+std::string Database::getLatestCongestionJson() {
+  sqlite3 *db;
+  sqlite3_open(dbPath.c_str(), &db);
+  std::string json = "{}";
+  sqlite3_exec(
+      db, "SELECT score, level FROM congestion ORDER BY id DESC LIMIT 1;",
+      [](void *d, int, char **v, char **) {
+        std::string *j = (std::string *)d;
+        *j = "{\"score\":" + std::string(v[0]) + ",\"level\":\"" + v[1] + "\"}";
+        return 0;
+      },
+      &json, nullptr);
+  sqlite3_close(db);
+  return json;
 }
